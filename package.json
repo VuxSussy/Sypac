@@ -1,0 +1,14 @@
+{
+  "name": "sypac",
+  "productName": "Sypac",
+  "private": true,
+  "version": "2.0.1",
+  "description": "Local Roblox recording and profile runner",
+  "main": "main.cjs",
+  "scripts": {
+    "package": "node package.cjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1"
+  }
+}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' file: 'unsafe-inline'; script-src 'self' file:; img-src 'self' file: blob:; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
+  <title>Sypac</title>
+  <link rel="icon" href="AppIcon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="runtime.css">
+  <link rel="stylesheet" href="aa.css">
+  <link rel="stylesheet" href="sypac.css">
+  <script defer src="sypac.js"></script>
+  <script defer src="desktop.js"></script>
+</head>
+<body class="sypac" data-theme="crimson" data-view="main">
+  <div class="sypac-window">
+    <header class="sypac-header">
+      <img src="AppIcon.png" alt="">
+      <strong>Sypac</strong>
+      <span id="session-label" role="status">Sample session</span>
+    </header>
+    <nav class="sypac-rail rail" aria-label="Main navigation">
+      <button type="button" data-page="main" class="active" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>Main</span></button>
+      <button type="button" data-page="modes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg><span>Modes</span></button>
+      <button type="button" data-page="actions"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h10"/><path d="M11 12h10"/><path d="M11 19h10"/><path d="M4 4h1v5"/><path d="M4 9h2"/><path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></svg><span>Actions</span></button>
+      <button type="button" data-page="recorder"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="12" r="10"/></svg><span>Recorder</span></button>
+      <button type="button" data-page="configs"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-9"/><path d="M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"/><path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"/><path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z"/></svg><span>Configs</span></button>
+      <button type="button" data-page="detection"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg><span>Detection</span></button>
+      <button type="button" data-page="themes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/></svg><span>Themes</span></button>
+      <button type="button" data-page="guide"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></svg><span>Guide</span></button>
+      <button type="button" data-page="settings"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg><span>Settings</span></button>
+    </nav>
+
+    <main id="main-screen" class="sypac-main">
+      <div class="sypac-center">
+        <section class="sypac-game" aria-label="Current game preview">
+          <div id="sample-shortcuts" class="sypac-shortcuts"><span>F1 = Start</span> | <span>F2 = Pause/Resume</span> | <span>F3 = Close</span> | <span>F4 = Restart</span></div>
+          <div id="desktop-controls" class="sypac-shortcuts" hidden>
+            <button type="button" id="macro-start">Start · F1</button>
+            <button type="button" id="macro-pause">Pause · F2</button>
+            <button type="button" id="macro-stop">Stop · Esc</button>
+            <button type="button" id="macro-record">Record · F8</button>
+          </div>
+          <div id="game-preview" class="sypac-capture"><p id="capture-empty">No capture yet. Open Detection to add one.</p></div>
+          <div class="sypac-run"><span id="capture-label"></span><span id="run-summary">Run <strong>1 / 999</strong></span></div>
+        </section>
+
+        <section class="sypac-log" aria-labelledby="log-title">
+          <div class="sypac-log-bar">
+            <h2 id="log-title">Process Log</h2>
+            <input id="search-log" type="search" placeholder="Search Log" aria-label="Search process log">
+            <select id="filter-log" aria-label="Filter process log">
+              <option value="">All</option><option value="action">Actions</option><option value="notice">Notices</option>
+            </select>
+            <button type="button" id="clear-log"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21H8a2 2 0 0 1-1.42-.587l-3.994-3.999a2 2 0 0 1 0-2.828l10-10a2 2 0 0 1 2.829 0l5.999 6a2 2 0 0 1 0 2.828L12.834 21"/><path d="m5.082 11.09 8.828 8.828"/></svg> Clear Log</button>
+          </div>
+          <ul id="session-log" class="sypac-log-list" aria-live="polite"></ul>
+        </section>
+      </div>
+
+      <aside id="overview" class="main-overview" aria-label="Overview">
+        <div class="panel-title overview-heading"><h1>Overview</h1></div>
+        <section class="overview-section current-map">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>Current Mode</h2>
+          <dl class="overview-map-facts">
+            <div class="overview-metric"><dt>Gamemode</dt><dd id="current-mode">Summer</dd></div>
+            <div class="overview-metric"><dt>Map</dt><dd id="current-map">Sacred Planet</dd></div>
+          </dl>
+        </section>
+        <section class="overview-section session-results">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16v5"/><path d="M16 14.639V21"/><path d="M20 10.656V21"/><path d="m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15"/><path d="M4 18.463V21"/><path d="M8 14.656V21"/></svg>Session Results</h2>
+          <dl class="overview-results">
+            <div class="overview-metric result-win"><dt>Wins</dt><dd>0</dd></div>
+            <div class="overview-metric result-loss"><dt>Losses</dt><dd>0</dd></div>
+          </dl>
+          <dl class="overview-facts">
+            <div class="overview-metric"><dt>Win Rate</dt><dd>—</dd></div>
+            <div class="overview-metric"><dt>Completed Runs</dt><dd>0</dd></div>
+            <div class="overview-metric"><dt>Session Time</dt><dd>00:11:35</dd></div>
+          </dl>
+        </section>
+        <section class="overview-section challenge-overview">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></svg>Challenges</h2>
+          <dl class="overview-facts">
+            <div class="overview-metric"><dt>Next Half Hourly</dt><dd>Off</dd></div>
+            <div class="overview-metric"><dt>Next Daily</dt><dd>Off</dd></div>
+          </dl>
+        </section>
+        <section class="overview-section item-tracking">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></svg>Item Tracking
+            <button type="button" id="edit-items" class="tracking-edit" aria-label="Choose tracked items" title="Choose tracked items"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H3"/><path d="M12 19H3"/><path d="M14 3v4"/><path d="M16 17v4"/><path d="M21 12h-9"/><path d="M21 19h-5"/><path d="M21 5h-7"/><path d="M8 10v4"/><path d="M8 12H3"/></svg></button>
+          </h2>
+          <dl id="tracked-items" class="tracked-item-list"></dl>
+        </section>
+      </aside>
+    </main>
+
+    <section id="other-screen" class="sypac-other" aria-labelledby="other-title" hidden>
+      <div class="sypac-other-heading"><h1 id="other-title"></h1><button type="button" id="back-main">Back to Main</button></div>
+      <div id="other-content"></div>
+    </section>
+  </div>
+
+  <dialog id="item-tracking-dialog" aria-labelledby="tracking-title">
+    <h2 id="tracking-title">Choose Tracked Items</h2>
+    <p class="tracking-help">Choose which items appear in Overview.</p>
+    <div class="tracking-list" id="tracking-choices"></div>
+    <div class="tracking-actions">
+      <button type="button" id="cancel-items">Cancel</button><button type="button" id="save-items">Save</button>
+    </div>
+  </dialog>
+</body>
+</html>
