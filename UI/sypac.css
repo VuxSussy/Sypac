@@ -114,6 +114,8 @@ body.sypac #overview .challenge-overview dd { font-size:15px; }
   border:1px solid var(--line); border-radius:9px; background:var(--surface);
 }
 .sypac-other label { display:grid; gap:5px; }
+.sypac-other label:has(input[type="checkbox"]) { display:flex; align-items:center; gap:7px; }
+.sypac-other label input[type="checkbox"] { width:auto; margin:0; }
 .sypac-other form button { justify-self:start; }
 .sypac-other output { min-height:1.4em; color:var(--muted); }
 .sypac-other .view-card p { margin:0; }

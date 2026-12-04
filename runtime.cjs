@@ -3,7 +3,7 @@ const { createInterface } = require("node:readline");
 const { readFile, writeFile, rename, unlink } = require("node:fs/promises");
 const { randomUUID } = require("node:crypto");
 const path = require("node:path");
-const { parseProfile, normalizeRecording, buildProfileRecording } = require("./profiles.cjs");
+const { parseProfile, normalizeRecording, buildMatchPlan } = require("./profiles.cjs");
 
 function setupRuntime({ app, ipcMain, pageUrl }) {
   const filename = path.join(app.getPath("userData"), "workspace.json");
@@ -61,9 +61,12 @@ function setupRuntime({ app, ipcMain, pageUrl }) {
       throw new Error("Unsupported operation.");
     const input = { command: request.command, area:request.area, repeats: request.repeats, speed:request.speed };
     if (request.command === "play") {
-      input.recording = request.profile
-        ? buildProfileRecording(request.profile, request.recordings)
-        : normalizeRecording(request.recording);
+      if (request.profile) {
+        input.followMatch = request.followMatch === true;
+        input.actions = buildMatchPlan(request.profile, request.recordings, input.followMatch);
+      } else {
+        input.recording = normalizeRecording(request.recording);
+      }
     }
     const data = JSON.stringify(input);
     if (Buffer.byteLength(data) > 16_000_000) throw new Error("The recording is too large.");

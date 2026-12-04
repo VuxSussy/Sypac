@@ -8,6 +8,21 @@ using SkiaSharp;
 var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 if (args is ["--check", ..])
     return SelfCheck.Run(args.Skip(1).ToArray());
+if (args is ["--inspect-frame", var imagePath])
+{
+    using var frame = SKBitmap.Decode(imagePath) ?? throw new InvalidDataException("Could not read the test frame.");
+    using var scaled = frame.Resize(new SKImageInfo(MatchVision.Width, MatchVision.Height), SKFilterQuality.Medium)
+        ?? throw new InvalidDataException("Could not normalize the test frame.");
+    using var vision = new MatchVision();
+    var outcome = vision.Outcome(scaled, CancellationToken.None);
+    var upgrade = vision.Upgrade(scaled, CancellationToken.None);
+    Console.WriteLine(JsonSerializer.Serialize(new { wave = vision.Wave(scaled), outcome,
+        upgrade, priority = upgrade >= 0 ? vision.Priority(scaled, true).Options.Keys : null,
+        autoAbility = vision.AutoAbility(scaled, CancellationToken.None).Enabled,
+        vote = vision.Vote(scaled, CancellationToken.None),
+        replay = outcome is null ? null : vision.Replay(scaled, outcome, CancellationToken.None) }, json));
+    return 0;
+}
 
 var gate = new object();
 using var stop = new CancellationTokenSource();
@@ -102,6 +117,8 @@ try
         throw new InvalidDataException("Unknown macro command.");
     var record = request.Command == "record";
     native.RequireInput(playback: !record);
+    if (request.Actions is not null && (request.FollowMatch || request.Actions.Any(action => action.Wave > 0 || action.ConfiguresUnit)))
+        native.RequireScreen();
     var steps = new List<Step>();
     var held = new HashSet<string>();
     var clock = new Stopwatch();
@@ -144,21 +161,30 @@ try
             return;
         }
 
-        using var raw = new MemoryStream(Encoding.UTF8.GetBytes(request.Recording?.GetRawText()
-            ?? throw new InvalidDataException("Select a recording or profile.")));
-        var playback = Macro.Read(raw);
         Emit("status", "Playing in Roblox. F2 pauses, Esc stops.");
-        await Playback.Run(playback, request.Area, Math.Clamp(request.Repeats, 1, 20),
-            Math.Clamp(request.Speed, 0.25, 4), () => native.Foreground() != chosen
-                ? PlaybackState.LostFocus
-                : Volatile.Read(ref paused) == 1 ? PlaybackState.Paused : PlaybackState.Ready,
-            native.Send, fraction =>
+        var repeats = Math.Clamp(request.Repeats, 1, 20);
+        var speed = Math.Clamp(request.Speed, 0.25, 4);
+        PlaybackState CurrentState() => native.Foreground() != chosen ? PlaybackState.LostFocus
+            : Volatile.Read(ref paused) == 1 ? PlaybackState.Paused : PlaybackState.Ready;
+        if (request.Actions is { } actions)
+        {
+            // Apply the same key and pointer validation as standalone recordings before any input.
+            actions = actions.Select(action => action.Input is null ? action : action with { Input = ReadMacro(JsonSerializer.Serialize(action.Input, json)) }).ToArray();
+            using var vision = new MatchVision();
+            var match = new MatchRun(native, request.Area, vision, CurrentState, Emit, stop.Token);
+            await match.Run(actions, repeats, speed, request.FollowMatch);
+        }
+        else
+        {
+            var playback = ReadMacro(request.Recording?.GetRawText() ?? throw new InvalidDataException("Select a recording or profile."));
+            await Playback.Run(playback, request.Area, repeats, speed, CurrentState, native.Send, fraction =>
             {
                 var percent = (int)(fraction * 100);
                 if (percent == progress) return;
                 progress = percent;
                 Emit("progress", percent);
             }, stop.Token);
+        }
         Emit("result", "Playback complete.");
     });
     return 0;
@@ -274,7 +300,14 @@ void TogglePause()
     Emit("status", before == 0 ? "Paused. Press F2 to resume." : "Playback resumed.");
 }
 
-sealed record Request(string Command, Area Area, JsonElement? Recording, int Repeats = 1, double Speed = 1);
+static Macro ReadMacro(string source)
+{
+    using var raw = new MemoryStream(Encoding.UTF8.GetBytes(source));
+    return Macro.Read(raw);
+}
+
+sealed record Request(string Command, Area Area, JsonElement? Recording, int Repeats = 1, double Speed = 1,
+    MatchAction[]? Actions = null, bool FollowMatch = false);
 
 static class Target
 {

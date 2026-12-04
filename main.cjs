@@ -85,6 +85,10 @@ async function createWindow() {
     await waitFor(() => document.querySelector("#action-map")?.textContent.includes("Verify Map"));
     document.querySelector("#action-x").value = 200;
     document.querySelector("#action-y").value = 100;
+    document.querySelector("#action-wave").value = 6;
+    document.querySelector("#action-upgrade").value = "MAX";
+    document.querySelector("#action-priority").value = "closest";
+    document.querySelector("#action-ability").checked = true;
     document.querySelector("#add-action-form").requestSubmit();
     await waitFor(() => document.querySelector("#profile-action-list")?.textContent.includes("(200, 100)"));
     document.querySelector('[data-page="recorder"]').click();
@@ -99,7 +103,9 @@ async function createWindow() {
     items: document.querySelectorAll(".tracked-item-card").length,
     overview: document.querySelector("#overview h1")?.textContent.trim(),
     screen: screen.width > 0,
-    workspace: persisted.profiles[0]?.actions.length === 1 && persisted.recordings[0]?.data.events.length === 2,
+    workspace: persisted.profiles[0]?.actions.length === 1 && persisted.profiles[0].actions[0].wave === 6 &&
+      persisted.profiles[0].actions[0].upgrade === "MAX" && persisted.profiles[0].actions[0].priority === "closest" &&
+      persisted.profiles[0].actions[0].autoAbility && persisted.recordings[0]?.data.events.length === 2,
     isolation: typeof require === "undefined" && typeof process === "undefined"
     };
   })()`);

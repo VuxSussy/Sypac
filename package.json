@@ -2,7 +2,7 @@
   "name": "sypac",
   "productName": "Sypac",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Local Roblox recording and profile runner",
   "main": "main.cjs",
   "scripts": {

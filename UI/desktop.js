@@ -2,10 +2,10 @@
 
 if (window.sypac) {
   const api = window.sypac;
-  let workspace = { profiles: [], recordings: [], profileId: "", source: "", area: null, speed: 1, repeats: 1 };
+  let workspace = { profiles: [], recordings: [], profileId: "", source: "", area: null, speed: 1, repeats: 1, followMatch: true };
   let job;
   let jobKind;
-  let completed = 0;
+  const session = { wins: 0, losses: 0, startedAt: 0 };
 
   const profile = () => workspace.profiles.find(item => item.id === workspace.profileId);
   const selected = () => {
@@ -39,8 +39,11 @@ if (window.sypac) {
     get("macro-pause").disabled = jobKind !== "play";
     get("macro-stop").disabled = !job;
     get("macro-record").disabled = !!job;
-    const runs = document.querySelectorAll(".session-results .overview-facts dd");
-    runs[1].textContent = String(completed);
+    get("wins").textContent = session.wins;
+    get("losses").textContent = session.losses;
+    const completed = session.wins + session.losses;
+    get("match-count").textContent = completed;
+    get("win-rate").textContent = completed ? `${Math.round(session.wins * 1000 / completed) / 10}%` : "—";
   }
   function area() {
     if (!workspace.area) throw new Error("Set the Roblox region in Settings first.");
@@ -65,10 +68,11 @@ if (window.sypac) {
     if (!item) throw new Error("Select a profile in Modes or a recording in Recorder.");
     const fromProfile = workspace.source.startsWith("profile:");
     const fields = fromProfile
-      ? { profile: item, recordings: workspace.recordings }
+      ? { profile: item, recordings: workspace.recordings, followMatch: !test && workspace.followMatch }
       : { recording: item.data };
-    const finish = await run("play", { ...fields, area: area(), repeats: test ? 1 : workspace.repeats, speed: test ? 1 : workspace.speed });
-    if (finish === "Playback complete.") completed++;
+    const region = area();
+    if (fields.followMatch && !session.startedAt) session.startedAt = Date.now();
+    const finish = await run("play", { ...fields, area: region, repeats: test ? 1 : workspace.repeats, speed: test ? 1 : workspace.speed });
     refresh();
     notice(finish);
   }
@@ -117,11 +121,23 @@ if (window.sypac) {
   get("macro-record").onclick = protect(record);
   log.length = 0;
   renderLog();
-  for (const node of document.querySelectorAll(".session-results .overview-results dd, .result-rate dd, .session-results .overview-facts div:last-child dd")) node.textContent = "—";
-  document.querySelectorAll(".session-results .overview-facts dt")[1].textContent = "Completed macro runs";
+  get("session-time").textContent = "00:00:00";
+  window.setInterval(() => {
+    if (!session.startedAt) return;
+    const seconds = Math.floor((Date.now() - session.startedAt) / 1000);
+    get("session-time").textContent = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+      .map(value => String(value).padStart(2, "0")).join(":");
+  }, 1000);
   api.onStatus(event => {
     if (event.type === "status") notice(event.value, jobKind === "play" ? "action" : "notice");
     if (event.type === "progress") get("run-summary").textContent = `Playing ${event.value}%`;
+    if (event.type === "matchResult") {
+      if (!session.startedAt) session.startedAt = Date.now();
+      if (event.value === "victory") session.wins++;
+      if (event.value === "defeat") session.losses++;
+      refresh();
+      notice(event.value === "victory" ? "Victory confirmed." : "Defeat confirmed.");
+    }
   });
   document.addEventListener("keydown", event => {
     if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -189,7 +205,7 @@ if (window.sypac) {
         get("action-modes").onclick = () => openPage("modes");
         return true;
       }
-      panel.innerHTML = '<section class="view-card"><h2 id="action-map"></h2><ol id="profile-action-list" class="profile-actions"></ol></section><form id="add-action-form"><h2>Add action</h2><div class="runtime-fields"><label>Type<select id="action-type"><option value="place">Place unit</option><option value="click">Click</option><option value="wait">Wait</option><option value="key">Key</option><option value="recording">Recording</option></select></label><label id="slot-field">Slot<input id="action-slot" type="number" value="1" min="1" max="6"></label><label id="x-field">X<input id="action-x" type="number" min="0" value="0"></label><label id="y-field">Y<input id="action-y" type="number" min="0" value="0"></label><label id="key-field">Key<input id="action-key" maxlength="16"></label><label id="recording-field">Recording<select id="action-recording"></select></label><label>Wait after action (ms)<input id="action-wait" type="number" value="0" min="0" max="900000"></label></div><button type="submit">Add to profile</button></form>';
+      panel.innerHTML = '<section class="view-card"><h2 id="action-map"></h2><ol id="profile-action-list" class="profile-actions"></ol></section><form id="add-action-form"><h2>Add action</h2><div class="runtime-fields"><label>Type<select id="action-type"><option value="place">Place unit</option><option value="click">Click</option><option value="wait">Wait</option><option value="key">Key</option><option value="recording">Recording</option></select></label><label id="slot-field">Slot<input id="action-slot" type="number" value="1" min="1" max="6"></label><label id="x-field">X<input id="action-x" type="number" min="0" value="0"></label><label id="y-field">Y<input id="action-y" type="number" min="0" value="0"></label><label id="key-field">Key<input id="action-key" maxlength="16"></label><label id="recording-field">Recording<select id="action-recording"></select></label><label>Wave (0 = any)<input id="action-wave" type="number" value="0" min="0" max="999" required></label><label id="upgrade-field">Upgrade level or MAX<input id="action-upgrade" value="0" pattern="[0-9]{1,2}|[Mm][Aa][Xx]" required></label><label id="priority-field">Targeting priority<select id="action-priority"><option value="first">First</option><option value="last">Last</option><option value="strongest">Strongest</option><option value="weakest">Weakest</option><option value="closest">Closest</option><option value="farthest">Farthest</option><option value="flying">Flying</option><option value="soaring">Soaring</option></select></label><label id="ability-field"><input id="action-ability" type="checkbox"> Auto Ability</label><label>Wait after action (ms)<input id="action-wait" type="number" value="0" min="0" max="900000"></label><label><input id="action-before-start" type="checkbox"> Before Start</label><label><input id="action-first-run" type="checkbox"> First Run only</label></div><button type="submit">Add to profile</button></form>';
       get("action-map").textContent = `${item.map} · ${item.mode}`;
       const list = get("profile-action-list");
       if (!item.actions.length) {
@@ -201,6 +217,12 @@ if (window.sypac) {
         const row = document.createElement("li");
         const coordinates = action.type === "place" || action.type === "click" ? ` (${action.x}, ${action.y})` : "";
         row.textContent = `${action.name} · ${action.type}${coordinates}${action.active ? "" : " · Disabled"}`;
+        if (action.wave) row.append(` · Wave ${action.wave}`);
+        if (action.upgrade) row.append(` · Upgrade ${action.upgrade}`);
+        if (action.priority && action.priority !== "first") row.append(` · ${action.priority}`);
+        if (action.autoAbility) row.append(" · Auto Ability");
+        if (action.beforeStart) row.append(" · Before Start");
+        if (action.firstRun) row.append(" · First Run");
         if (action.unsupported?.length) row.append(` · Requires ${action.unsupported.join(", ")}`);
         list.append(row);
       }
@@ -211,6 +233,8 @@ if (window.sypac) {
       function actionFields() {
         const type = get("action-type").value;
         get("slot-field").hidden = type !== "place";
+        get("upgrade-field").hidden = get("priority-field").hidden = get("ability-field").hidden = type !== "place";
+        get("action-upgrade").disabled = type !== "place";
         get("x-field").hidden = get("y-field").hidden = !["place","click"].includes(type);
         get("key-field").hidden = type !== "key";
         get("recording-field").hidden = type !== "recording";
@@ -224,9 +248,18 @@ if (window.sypac) {
         const key = get("action-key").value.trim();
         const recording = get("action-recording").value;
         if (type === "key" && !key || type === "recording" && !recording) throw new Error("Complete the action fields.");
+        const wave = Number(get("action-wave").value);
+        const upgradeText = get("action-upgrade").value.toUpperCase();
+        const upgrade = type === "place" ? (upgradeText === "MAX" ? "MAX" : Number(upgradeText)) : 0;
+        const priority = type === "place" ? get("action-priority").value : "first";
+        const autoAbility = type === "place" && get("action-ability").checked;
+        const beforeStart = get("action-before-start").checked;
+        if (beforeStart && (wave || upgrade || priority !== "first" || autoAbility))
+          throw new Error("Before Start cannot wait for a wave or change unit settings.");
         item.actions.push({ name: `Action ${item.actions.length + 1}`, type, active: true, unsupported: [],
           slot:Number(get("action-slot").value), x:Number(get("action-x").value), y:Number(get("action-y").value),
-          wait:Number(get("action-wait").value), key, recording, button:"left" });
+          wait:Number(get("action-wait").value), key, recording, button:"left", wave, upgrade, priority, autoAbility, beforeStart,
+          firstRun: get("action-first-run").checked });
         await persist(`Added action to ${item.map}.`);
         openPage("actions");
       });
@@ -265,14 +298,16 @@ if (window.sypac) {
       return true;
     }
     if (page === "settings") {
-      panel.innerHTML = '<form id="runtime-settings"><h2>Roblox region</h2><div class="runtime-fields"><label>X<input id="region-x" type="number" required></label><label>Y<input id="region-y" type="number" required></label><label>Width<input id="region-width" type="number" min="8" max="8192" required></label><label>Height<input id="region-height" type="number" min="8" max="8192" required></label><label>Repeats<input id="repeat-setting" type="number" min="1" max="20" required></label><label>Speed<input id="speed-setting" type="number" min="0.25" max="4" step="0.25" required></label></div><div class="runtime-buttons"><button type="submit">Save settings</button><button type="button" id="pick-region">Pick two corners</button></div><p class="muted">Place Roblox on your primary display. Pick its top-left and bottom-right corners before running. On Mac, allow Input Monitoring and Accessibility when prompted.</p></form>';
+      panel.innerHTML = '<form id="runtime-settings"><h2>Roblox region</h2><div class="runtime-fields"><label>X<input id="region-x" type="number" required></label><label>Y<input id="region-y" type="number" required></label><label>Width<input id="region-width" type="number" min="8" max="8192" required></label><label>Height<input id="region-height" type="number" min="8" max="8192" required></label><label>Repeats<input id="repeat-setting" type="number" min="1" max="20" required></label><label>Speed<input id="speed-setting" type="number" min="0.25" max="4" step="0.25" required></label></div><label><input id="follow-match" type="checkbox"> Track results and replay profile matches</label><div class="runtime-buttons"><button type="submit">Save settings</button><button type="button" id="pick-region">Pick two corners</button></div><p class="muted">Place Roblox on your primary display. Pick its top-left and bottom-right corners before running. Match detection uses the full game client. On Mac, allow Input Monitoring, Accessibility and Screen Recording when prompted.</p></form>';
       for (const [key, fallback] of Object.entries({x:0,y:0,width:800,height:600})) get(`region-${key}`).value = workspace.area?.[key] ?? fallback;
       get("repeat-setting").value = workspace.repeats;
       get("speed-setting").value = workspace.speed;
+      get("follow-match").checked = workspace.followMatch;
       get("runtime-settings").onsubmit = protect(async () => {
         workspace.area = Object.fromEntries(["x","y","width","height"].map(key => [key,Number(get(`region-${key}`).value)]));
         workspace.repeats = Number(get("repeat-setting").value);
         workspace.speed = Number(get("speed-setting").value);
+        workspace.followMatch = get("follow-match").checked;
         await persist("Settings saved.");
       });
       get("pick-region").onclick = protect(selectRegion);

@@ -1,6 +1,8 @@
 "use strict";
 
 const maxDuration = 15 * 60 * 1000;
+const priorities = ["first", "strongest", "closest", "last", "farthest", "weakest", "soaring", "flying"];
+const priorityAliases = new Map([["strong","strongest"],["close","closest"],["furthest","farthest"]]);
 const available = value => /^(?:on|true|yes|1)$/i.test(value ?? "");
 const integer = (value, label, min, max) => {
   if (!/^[-+]?\d+$/.test(String(value ?? ""))) throw new Error(`${label} must be an integer.`);
@@ -39,9 +41,9 @@ function parseProfile(text, filename) {
   if (width * height > 16_000_000) throw new Error("Map area is too large.");
   const actions = [];
   for (let id = 1; id <= count; id++) {
-    const row = sections.get(`index ${id}`);
+    const row = sections.get(`index ${id}`) ?? sections.get(`index${id}`);
     if (!row) throw new Error(`Profile is missing Index ${id}.`);
-    const name = row.get("indexname") || `Action ${id}`;
+    const name = row.get("indexname") || row.get("name") || `Action ${id}`;
     const active = available(row.get("enabled")) && available(row.get("configured"));
     // Keep disabled actions visible without executing or interpreting their defaults.
     if (!active) {
@@ -54,17 +56,21 @@ function parseProfile(text, filename) {
       ["8", "rightclick"].includes(sourceSlot) ? "right" : null;
     const type = recording ? "recording" : (row.get("type") || (clickButton ? "click" : "place")).toLowerCase();
     const unsupported = [];
-    if ((row.get("wave") || "0") !== "0") unsupported.push("wave detection");
-    if ((row.get("upgrade") || "0") !== "0") unsupported.push("automatic upgrades");
-    if ((row.get("priority") || "first").toLowerCase() !== "first") unsupported.push("unit targeting priority");
-    for (const option of ["autoability","autoupgrade","sellunit","beforestart","firstrun","explosionability","mahoragascale","meguminunit","megumiunit"]) {
+    const wave = integer(row.get("wave") || 0, `${name} wave`, 0, 999);
+    const upgradeText = (row.get("upgrade") || "0").toUpperCase();
+    const upgrade = upgradeText === "MAX" ? "MAX" : integer(upgradeText, `${name} upgrade`, 0, 99);
+    const priorityText = (row.get("priority") || "first").toLowerCase();
+    const priority = priorityAliases.get(priorityText) ?? priorityText;
+    if (!priorities.includes(priority)) unsupported.push(`targeting priority ${priority}`);
+    for (const option of ["autoupgrade","sellunit","explosionability","mahoragascale","meguminunit","megumiunit","buffunits","domainclash","defense"]) {
       if (available(row.get(option))) unsupported.push(option);
     }
     if (!["place","wait","click","key","recording"].includes(type)) unsupported.push(`action type ${type}`);
     const slot = type === "place" ? integer(sourceSlot, `${name} slot`, 1, 6) : 1;
     const usesCoordinates = type === "place" || type === "click";
     actions.push({
-      name, active, type, slot, unsupported,
+      name, active, type, slot, unsupported, wave, upgrade, priority, autoAbility: available(row.get("autoability")),
+      beforeStart: available(row.get("beforestart")), firstRun: available(row.get("firstrun")),
       x: usesCoordinates ? integer(row.get("x") || 0, `${name} X`, 0, width - 1) : 0,
       y: usesCoordinates ? integer(row.get("y") || 0, `${name} Y`, 0, height - 1) : 0,
       waitBefore: integer(row.get("wait") || row.get("ms") || 0, `${name} delay`, 0, maxDuration),
@@ -113,7 +119,7 @@ function normalizeRecording(recording) {
   return { version: 1, width, height, duration, events };
 }
 
-function buildProfileRecording(profile, recordings) {
+function buildProfileRecording(profile, recordings, allowWait = false) {
   const active = profile.actions.filter(action => action.active);
   if (!active.length) throw new Error("This profile has no enabled actions. Add one in Actions.");
   const { width, height } = profile;
@@ -180,6 +186,38 @@ function buildProfileRecording(profile, recordings) {
     }
     mark(integer(action.wait ?? 0, "Delay", 0, maxDuration));
   }
+  if (allowWait && !events.length) return null;
   return normalizeRecording({ version: 1, width, height, duration: at, events });
 }
-module.exports = { parseProfile, normalizeRecording, buildProfileRecording };
+
+function buildMatchPlan(profile, recordings, followMatch) {
+  const actions = profile.actions.filter(action => action.active);
+  if (!actions.length) throw new Error("This profile has no enabled actions. Add one in Actions.");
+  const width = integer(profile.width, "Map width", 8, 8192);
+  const height = integer(profile.height, "Map height", 8, 8192);
+  const queue = actions.map(action => {
+    const wave = integer(action.wave ?? 0, "Wave", 0, 999);
+    const upgrade = action.upgrade === "MAX" ? 2147483647 : integer(action.upgrade ?? 0, "Upgrade", 0, 99);
+    const priority = action.priority ?? "first";
+    if (!priorities.includes(priority)) throw new Error(`${action.name}: unsupported targeting priority ${priority}.`);
+    const autoAbility = action.autoAbility === true;
+    const configuresUnit = upgrade > 0 || priority !== "first" || autoAbility;
+    if (configuresUnit && action.type !== "place") throw new Error(`${action.name}: unit settings require a Place Unit action.`);
+    if (action.beforeStart && (wave || configuresUnit)) throw new Error(`${action.name}: Before Start requires an action without wave or unit settings.`);
+    if (action.beforeStart && !followMatch) throw new Error(`${action.name}: enable full matches to run Before Start actions.`);
+    return {
+      name: action.name, wave, upgrade, priority, autoAbility,
+      input: buildProfileRecording({ width, height, actions: [{ ...action, waitBefore: 0, wait: 0 }] }, recordings, true),
+      x: configuresUnit ? Math.floor(integer(action.x, "Action X", 0, width - 1) * 800 / width) : 0,
+      y: configuresUnit ? Math.floor(integer(action.y, "Action Y", 0, height - 1) * 600 / height) : 0,
+      waitBefore: integer(action.waitBefore ?? 0, "Delay before", 0, maxDuration),
+      waitAfter: integer(action.wait ?? 0, "Delay after", 0, maxDuration),
+      beforeStart: action.beforeStart === true, firstRun: action.firstRun === true,
+    };
+  });
+  const duration = queue.reduce((sum, action) => sum + action.waitBefore + action.waitAfter + (action.input?.duration ?? 0), 0);
+  if (duration > maxDuration) throw new Error("The selected sequence has more than 15 minutes of planned input and delays.");
+  return queue;
+}
+
+module.exports = { parseProfile, normalizeRecording, buildProfileRecording, buildMatchPlan };
